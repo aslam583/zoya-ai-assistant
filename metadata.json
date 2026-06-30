@@ -1,0 +1,13 @@
+{
+  "name": "Remix: Remix:  Zoya: Aslam Ai assistant v15",
+  "description": "The superintelligent and deeply caring AI assistant Zoya, serving as the core of Aslam\u0027s digital life.",
+  "requestFramePermissions": [
+    "microphone",
+    "camera",
+    "display-capture",
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

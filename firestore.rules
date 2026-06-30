@@ -1,0 +1,122 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitive Definition
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == "mdaslamlaskar14@gmail.com" ||
+        request.auth.token.email.matches(".*mdaslamlaskar14.*")
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    // Validation Helper for Feedback
+    function isValidFeedback(data) {
+      let requiredFields = ['userId', 'rating', 'timestamp', 'aiResponseText', 'persona'];
+      return data.keys().hasAll(requiredFields)
+        && data.userId == request.auth.uid
+        && data.rating in ['up', 'down']
+        && data.persona is string && data.persona.size() <= 50
+        && data.aiResponseText is string && data.aiResponseText.size() <= 20000
+        && data.timestamp == request.time
+        && (!data.keys().hasAny(['comment']) || (data.comment is string && data.comment.size() <= 5000))
+        && (!data.keys().hasAny(['messageId']) || (data.messageId is string && data.messageId.size() <= 128));
+    }
+
+    // Validation Helper for UserProfile
+    function isValidUserProfile(data) {
+      let requiredFields = ['name', 'email', 'createdAt'];
+      return data.keys().hasAll(requiredFields)
+        && data.email == request.auth.token.email
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.createdAt == request.time
+        && (!data.keys().hasAny(['phone']) || (data.phone is string && data.phone.size() <= 20))
+        && (!data.keys().hasAny(['country']) || (data.country is string && data.country.size() <= 100))
+        && (!data.keys().hasAny(['apiKey']) || (data.apiKey is string && data.apiKey.size() <= 200))
+        && (!data.keys().hasAny(['deviceId']) || (data.deviceId is string && data.deviceId.size() <= 200));
+    }
+
+    // Validation Helper for UserChat
+    function isValidUserChat(data) {
+      let requiredFields = ['conversations'];
+      return data.keys().hasAll(requiredFields)
+        && data.keys().size() == 1
+        && data.conversations is list
+        && data.conversations.size() <= 150;
+    }
+
+    match /feedback/{feedbackId} {
+      allow create: if isSignedIn() 
+        && isValidId(feedbackId)
+        && isValidFeedback(incoming());
+      
+      // Allow user to see their own feedback or Admins to view all
+      allow list, get: if (isSignedIn() && resource.data.userId == request.auth.uid) || isAdmin();
+      
+      // Feedback is immutable once submitted, Admins can purge
+      allow delete: if isAdmin();
+      allow update: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidUserProfile(incoming());
+      allow update: if isOwner(userId) && isValidUserProfile(incoming())
+        && incoming().createdAt == (resource != null ? resource.data.createdAt : request.time)
+        && incoming().diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'country', 'apiKey', 'deviceId']);
+      allow delete: if isAdmin();
+    }
+
+    // Real-time unique Bound API Keys
+    match /api_keys/{keyId} {
+      allow read, write: if isAdmin();
+      allow get: if isSignedIn();
+      allow update: if isSignedIn()
+        && resource.data.status == "available"
+        && incoming().status == "bound"
+        && incoming().boundToUid == request.auth.uid
+        && incoming().boundToEmail == request.auth.token.email;
+    }
+
+    // Admin Security Settings
+    match /settings/{settingId} {
+      allow get: if true;
+      allow write: if isAdmin();
+    }
+
+    // Security Audit Log collection
+    match /security_audit/{logId} {
+      allow create: if isSignedIn();
+      allow read, list: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // User Chats collection
+    match /zoya_user_chats/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow create, update: if isOwner(userId) && isValidId(userId) && isValidUserChat(incoming());
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+  }
+}

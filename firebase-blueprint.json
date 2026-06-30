@@ -1,0 +1,103 @@
+{
+  "entities": {
+    "Feedback": {
+      "title": "AI Feedback",
+      "description": "User feedback on AI responses",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "rating": { "type": "string", "enum": ["up", "down"] },
+        "comment": { "type": "string" },
+        "messageId": { "type": "string" },
+        "aiResponseText": { "type": "string" },
+        "persona": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "rating", "timestamp"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Store personal information about the user",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "country": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "createdAt"]
+    },
+    "AdminCredentials": {
+      "title": "Admin Credentials",
+      "description": "Store custom admin security credentials",
+      "type": "object",
+      "properties": {
+        "adminEmail": { "type": "string" },
+        "adminPassword": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminEmail", "adminPassword"]
+    },
+    "ApiKey": {
+      "title": "API Key License",
+      "description": "A secure API license key",
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["available", "bound"] },
+        "boundToUid": { "type": "string" },
+        "boundToEmail": { "type": "string" }
+      },
+      "required": ["status"]
+    },
+    "SecurityAuditLog": {
+      "title": "Security Audit Log",
+      "description": "Information tracking device and license binding occurrences",
+      "type": "object",
+      "properties": {
+        "eventType": { "type": "string" },
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "apiKey": { "type": "string" },
+        "deviceId": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventType", "userId", "apiKey", "timestamp"]
+    },
+    "UserChat": {
+      "title": "User Chat Conversations",
+      "description": "Historic chat sessions and messages for the user",
+      "type": "object",
+      "properties": {
+        "conversations": { "type": "array" }
+      },
+      "required": ["conversations"]
+    }
+  },
+  "firestore": {
+    "feedback/{feedbackId}": {
+      "schema": "Feedback",
+      "description": "Collection of user feedback entries"
+    },
+    "users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Private collection of user profile information"
+    },
+    "settings/{settingId}": {
+      "schema": "AdminCredentials",
+      "description": "Bypassed system configuration settings including credentials"
+    },
+    "api_keys/{keyId}": {
+      "schema": "ApiKey",
+      "description": "Real-time bound licensing and API credentials"
+    },
+    "security_audit/{logId}": {
+      "schema": "SecurityAuditLog",
+      "description": "Historic ledger of API key activations, device bindings, and conflict overrides"
+    },
+    "zoya_user_chats/{userId}": {
+      "schema": "UserChat",
+      "description": "Private database of historic chat sessions for the user"
+    }
+  }
+}
